@@ -96,6 +96,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 @media (prefers-reduced-motion:reduce){.fade{animation:none}.bar i{transition:none}}
 @media (min-width:600px){.spaces{grid-template-columns:repeat(3,1fr)}}
 /* وضع الملف */
+.pdfhost{position:fixed;top:0;left:-12000px;width:794px;background:#FBF6F0;color:#1a0f10}.pdfhost .rep{border-radius:0;box-shadow:none;padding:40px 44px}.pdfhost .rtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.pdfhost .rpal{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+
 body.rmode{background:#EFE6DC;color:#1a0f10}
 .rmode .wrap{max-width:820px;padding:18px 18px 40px}
 .rbar{display:flex;justify-content:flex-start;margin-bottom:14px}.rbar .btn{flex:0 0 auto;padding:0 28px}
@@ -312,16 +314,11 @@ const VIEW = {
     <textarea id="st" data-k="story" style="min-height:150px">${esc(S.story)}</textarea>
     <label class="f" for="ex">أي شي ثاني تحب أعرفه قبل ما أبدأ؟</label>
     <textarea id="ex" data-k="extra">${esc(S.extra)}</textarea>`,
-  done: () => {
-    const link = reportLink();
-    const msg = `هلا ميرال، هذي إجاباتي على استبيان ذوق المطور${S.company.trim() ? ' لشركة ' + S.company.trim() : ''}:\n${link}`;
-    const href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
-    return `
+  done: () => `
     <h2>شكرًا لك${S.person.trim() ? ' يا ' + esc(S.person.trim()) : ''}</h2>
-    <p class="lead">كذا صار عندي صورة واضحة عن ذوقك. اضغط الزر وتوصلني إجاباتك على الواتساب، ومنها أبدأ أصمم لك.</p>
-    <a class="btn send" href="${esc(href)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.4 2.6 1.6.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>أرسل إجاباتي لميرال</a>
-    <a class="btn ghost send" href="${esc(link)}" target="_blank" rel="noopener" style="width:100%">شوف ملف إجاباتك</a>`;
-  },
+    <p class="lead">كذا صار عندي صورة واضحة عن ذوقك. جهزت لك ملف PDF فيه كل اختياراتك، اضغط الزر واختر محادثة ميرال في الواتساب.</p>
+    <button class="btn send" type="button" id="sendpdf" disabled style="width:100%"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.4 2.6 1.6.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span id="sendlbl">نجهّز ملفك…</span></button>
+    <p class="ok" id="ok" aria-live="polite"></p>`,
 };
 
 function summary() {
@@ -353,6 +350,7 @@ function render(scroll) {
   nextBtn.style.display = id === 'done' ? 'none' : '';
   nextBtn.textContent = step === 0 ? 'يلّا نبدأ' : id === 'story' ? 'شوف الملخص' : 'التالي';
   hint.textContent = '';
+  if (id === 'done') preparePdf();
   if (scroll) window.scrollTo({top: 0, behavior: 'instant' in window ? 'instant' : 'auto'});
   save();
 }
@@ -382,6 +380,7 @@ main.addEventListener('click', e => {
     else S[k] = S[k] === v ? '' : v;
     render(); return;
   }
+  if (b.id === 'sendpdf') { sendPdf(); return; }
   if (b.id === 'copy') {
     const t = summary();
     navigator.clipboard.writeText(t).then(() => { document.getElementById('ok').textContent = 'تم النسخ، الصقها لي في الواتساب.'; },
@@ -435,6 +434,63 @@ function report(R) {
   </article>`;
 }
 const nameTileFor = n => box('#F3E7DC', `<text x="80" y="66" text-anchor="middle" font-family="TSD" font-weight="700" font-size="${(n || '').length > 9 ? 20 : 28}" fill="#2A1912">${esc(n || 'اسم الشركة')}</text>`);
+
+let PDF = null, pdfBusy = false;
+const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+const pdfName = () => 'ذوق-المطور-' + ((S.company || '').trim().replace(/\s+/g, '-') || 'إجابات') + '.pdf';
+async function preparePdf() {
+  if (pdfBusy) return; pdfBusy = true; PDF = null;
+  const btn = document.getElementById('sendpdf'), lbl = document.getElementById('sendlbl'), ok = document.getElementById('ok');
+  try {
+    const lib = (f, cdn) => loadScript('/brief/lib/' + f).catch(() => loadScript(cdn));
+    if (!window.html2canvas) await lib('html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if (!window.jspdf) await lib('jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const R = Object.assign({}, S, {dt: today()});
+    const host = document.createElement('div');
+    host.className = 'pdfhost';
+    host.innerHTML = report(R);
+    document.body.appendChild(host);
+    try { await document.fonts.ready; } catch (e) {}
+    await new Promise(r => setTimeout(r, 300));
+    const rep = host.firstElementChild, W = rep.offsetWidth, pageH = Math.floor(W * 297 / 210);
+    const cuts = [0], tops = [...rep.querySelectorAll('.rsec')].map(el => el.offsetTop).concat(rep.offsetHeight);
+    let start = 0;
+    for (let i = 0; i < tops.length; i++) {
+      if (tops[i] - start > pageH) { const prev = tops[i - 1] > start ? tops[i - 1] : start + pageH; cuts.push(prev); start = prev; i--; if (cuts.length > 30) break; }
+    }
+    cuts.push(rep.offsetHeight);
+    const scale = 2, cv = await html2canvas(rep, {scale, backgroundColor: '#FBF6F0', useCORS: true, logging: false});
+    host.remove();
+    const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', compress: true});
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const y0 = cuts[i] * scale, h = (cuts[i + 1] - cuts[i]) * scale; if (h <= 0) continue;
+      const pc = document.createElement('canvas'); pc.width = cv.width; pc.height = Math.min(h, pageH * scale);
+      const g = pc.getContext('2d'); g.fillStyle = '#FBF6F0'; g.fillRect(0, 0, pc.width, pc.height); g.drawImage(cv, 0, y0, cv.width, pc.height, 0, 0, pc.width, pc.height);
+      if (i) doc.addPage();
+      doc.setFillColor(251, 246, 240); doc.rect(0, 0, 210, 297, 'F');
+      doc.addImage(pc.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, 210, pc.height / pc.width * 210);
+    }
+    PDF = new File([doc.output('blob')], pdfName(), {type: 'application/pdf'});
+    if (btn) { btn.disabled = false; lbl.textContent = 'أرسل الملف لميرال'; }
+  } catch (e) {
+    document.querySelectorAll('.pdfhost').forEach(n => n.remove());
+    if (lbl) lbl.textContent = 'ما قدرنا نجهّز الملف، حدّث الصفحة';
+  }
+  pdfBusy = false;
+}
+async function sendPdf() {
+  const ok = document.getElementById('ok');
+  if (!PDF) return;
+  const text = `هلا ميرال، هذا ملف إجاباتي على استبيان ذوق المطور${S.company.trim() ? ' لشركة ' + S.company.trim() : ''}.`;
+  if (navigator.canShare && navigator.canShare({files: [PDF]})) {
+    try { await navigator.share({files: [PDF], title: pdfName(), text}); ok.textContent = 'وصلني ملفك، شكرًا لك.'; return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(PDF), a = document.createElement('a');
+  a.href = url; a.download = pdfName(); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  ok.innerHTML = 'نزل الملف عندك. <a href="https://wa.me/' + WA + '?text=' + encodeURIComponent(text) + '" target="_blank" rel="noopener" style="color:inherit">افتح محادثة ميرال في الواتساب</a> وأرفق الملف.';
+}
 
 if (location.hash.startsWith('#r=')) {
   let R = null; try { R = JSON.parse(b64d(location.hash.slice(3))); } catch (e) {}
