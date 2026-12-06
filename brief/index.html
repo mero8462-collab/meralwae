@@ -173,18 +173,18 @@ const PALS = [
 
 // ٣) الخطوط
 const FONTS = [
-  ['ثمانية سيرف · فخم معاصر', 'TSD', 700, 'ميرال'],
-  ['ثمانية سانس · حديث نظيف', 'TSM', 500, 'ميرال'],
+  ['ثمانية سيرف · فخم معاصر', 'TSD', 700, 'ميـــرال'],
+  ['ثمانية سانس · حديث نظيف', 'TSM', 500, 'ميـــرال'],
   ['زين · ممدود بكشيدة', 'ZMS', 900, 'ميرال', "font-variation-settings:'long' 800"],
-  ['الإسكندرية · هندسي عصري', 'Alexandria', 600, 'ميرال'],
-  ['ريدكس · خفيف وهادي', '"Readex Pro"', 300, 'ميرال'],
-  ['نوتو كوفي · كوفي قوي', '"Noto Kufi Arabic"', 800, 'ميرال'],
+  ['الإسكندرية · هندسي عصري', 'Alexandria', 600, 'ميـــرال'],
+  ['ريدكس · خفيف وهادي', '"Readex Pro"', 300, 'ميـــرال'],
+  ['نوتو كوفي · كوفي قوي', '"Noto Kufi Arabic"', 800, 'ميـــرال'],
   ['ريم كوفي · كوفي فني بكشيدة', '"Reem Kufi"', 600, 'ميـــرال'],
-  ['المسيري · أنيق', '"El Messiri"', 600, 'ميرال'],
+  ['المسيري · أنيق', '"El Messiri"', 600, 'ميـــرال'],
   ['أميري · نسخ كلاسيكي بكشيدة', 'Amiri', 700, 'ميـــرال'],
-  ['رقعة · خط يد', '"Aref Ruqaa"', 700, 'ميرال'],
-  ['نستعليق · انسيابي', '"Noto Nastaliq Urdu"', 600, 'ميرال'],
-  ['لاله‌زار · عريض وجريء', 'Lalezar', 400, 'ميرال'],
+  ['رقعة · خط يد', '"Aref Ruqaa"', 700, 'ميـــرال'],
+  ['نستعليق · انسيابي', '"Noto Nastaliq Urdu"', 600, 'ميـــرال'],
+  ['لاله‌زار · عريض وجريء', 'Lalezar', 400, 'ميـــرال'],
   ['English · كلاسيكي', '"Cormorant Garamond"', 600, 'Meral'],
   ['English · عصري', 'Montserrat', 300, 'MERAL', 'letter-spacing:.25em'],
 ];
@@ -418,7 +418,7 @@ function report(R) {
   const sec = (t, body) => body.trim() ? `<section class="rsec"><h3>${esc(t)}</h3>${body}</section>` : '';
   const tiles = names => list(names).length ? `<div class="rtiles">${list(names).map(n => `<figure>${tile(n)}<figcaption>${esc(n)}</figcaption></figure>`).join('')}</div>` : '';
   const palBlock = (n, bad) => `<div class="rpal${bad ? ' bad' : ''}"><div class="sw">${pal(n).map(c => `<i style="background:${c}"></i>`).join('')}</div><p><b>${bad ? 'ما يحبها: ' : ''}${esc(n)}</b><span>${pal(n).join('  ')}</span></p></div>`;
-  const fontBlock = n => { const f = font(n); if (!f) return ''; const st = `font-family:${f[1]},serif;font-weight:${f[2]};${f[4] || ''}`; return `<div class="rfont"><b style="${st}">${esc(f[3])}</b>${R.company && !/^English/.test(n) ? `<b style="${st}">${esc(R.company)}</b>` : ''}<span>${esc(n)}</span></div>`; };
+  const fontBlock = n => { const f = font(n); if (!f) return ''; const st = `font-family:${f[1]},serif;font-weight:${f[2]};${f[4] || ''}`; return `<div class="rfont"><b style="${st}">${esc(f[3])}</b>${R.company && !/^English/.test(n) ? `<b style="${st}">${esc(f[1] === 'ZMS' ? R.company : kashida(R.company))}</b>` : ''}<span>${esc(n)}</span></div>`; };
   return `<article class="rep">
     <header class="rhead"><div><p class="rk">استبيان ذوق المطور</p><h1>${esc(R.company || 'بدون اسم')}</h1><p class="rmeta">${R.person ? 'عبّاه: ' + esc(R.person) + ' · ' : ''}${esc(R.dt || '')}</p></div><div class="mark">ميرال<small>خُلقت لأفكّر</small></div></header>
     ${sec('أقرب ٣ صور لشركته', tiles(R.picks))}
